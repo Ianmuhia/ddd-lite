@@ -1,14 +1,17 @@
 package main
 
 import (
+	"context"
 	"embed"
-	"flag"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"text/template"
 	"unicode"
+
+	"github.com/urfave/cli/v3"
 )
 
 //go:embed templates/**/*.tmpl
@@ -31,49 +34,119 @@ type TemplateData struct {
 }
 
 func main() {
-	var cfg Config
+	cmd := &cli.Command{
+		Name:  "ddd-lite",
+		Usage: "Generate DDD domain modules for Go projects",
+		Authors: []any{
+			"Ian Muhia <https://github.com/Ianmuhia>",
+		},
+		Version: "1.0.0",
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:     "domain",
+				Aliases:  []string{"d"},
+				Usage:    "Domain name (e.g., 'booking', 'user', 'order')",
+				Required: true,
+			},
+			&cli.StringFlag{
+				Name:    "output",
+				Aliases: []string{"o"},
+				Usage:   "Output directory for generated code",
+				Value:   "./internal",
+			},
+			&cli.BoolFlag{
+				Name:    "with-tests",
+				Aliases: []string{"t"},
+				Usage:   "Generate test files",
+			},
+			&cli.BoolFlag{
+				Name:    "with-messaging",
+				Aliases: []string{"m"},
+				Usage:   "Generate messaging adapter (Watermill pub/sub)",
+			},
+			&cli.BoolFlag{
+				Name:    "with-river",
+				Aliases: []string{"r"},
+				Usage:   "Generate River job queue adapter",
+			},
+			&cli.BoolFlag{
+				Name:    "with-cqrs",
+				Aliases: []string{"c"},
+				Usage:   "Generate CQRS components (Watermill commands, events, handlers)",
+			},
+			&cli.BoolFlag{
+				Name:    "with-workflows",
+				Aliases: []string{"w"},
+				Usage:   "Generate Temporal workflow adapter",
+			},
+			&cli.BoolFlag{
+				Name:  "with-decorators",
+				Usage: "Generate service decorators (permissions, audit, cache, metrics)",
+			},
+			&cli.BoolFlag{
+				Name:  "all",
+				Usage: "Generate all optional components",
+			},
+		},
+		Action: func(ctx context.Context, cmd *cli.Command) error {
+			cfg := Config{
+				DomainName:     cmd.String("domain"),
+				OutputDir:      cmd.String("output"),
+				WithTests:      cmd.Bool("with-tests") || cmd.Bool("all"),
+				WithMessaging:  cmd.Bool("with-messaging") || cmd.Bool("all"),
+				WithRiver:      cmd.Bool("with-river") || cmd.Bool("all"),
+				WithCQRS:       cmd.Bool("with-cqrs") || cmd.Bool("all"),
+				WithWorkflows:  cmd.Bool("with-workflows") || cmd.Bool("all"),
+				WithDecorators: cmd.Bool("with-decorators") || cmd.Bool("all"),
+			}
 
-	flag.StringVar(&cfg.DomainName, "domain", "", "Domain name (e.g., 'booking', 'User')")
-	flag.StringVar(&cfg.OutputDir, "output", "./internal", "Output directory")
-	flag.BoolVar(&cfg.WithTests, "with-tests", false, "Generate test files")
-	flag.BoolVar(&cfg.WithMessaging, "with-messaging", false, "Generate messaging adapter (pub/sub)")
-	flag.BoolVar(&cfg.WithRiver, "with-river", false, "Generate River job queue adapter")
-	flag.BoolVar(&cfg.WithCQRS, "with-cqrs", false, "Generate CQRS components (commands, events, handlers)")
-	flag.BoolVar(&cfg.WithWorkflows, "with-workflows", false, "Generate Temporal workflows")
-	flag.BoolVar(&cfg.WithDecorators, "with-decorators", false, "Generate service decorators (permissions, audit, cache, metrics)")
-	flag.Parse()
+			data := TemplateData{
+				DomainTitle: capitalize(cfg.DomainName),
+				DomainLower: strings.ToLower(cfg.DomainName),
+			}
 
-	if cfg.DomainName == "" {
-		fmt.Println("Error: -domain flag is required")
-		fmt.Println("\nUsage:")
-		flag.PrintDefaults()
-		fmt.Println("\nExample:")
-		fmt.Println("  go run cmd/generate-domain/main.go -domain=booking")
-		os.Exit(1)
+			if err := generateDomain(cfg, data); err != nil {
+				return fmt.Errorf("failed to generate domain: %w", err)
+			}
+
+			fmt.Printf("\n✓ SUCCESS: Generated domain '%s' in %s/%s\n",
+				data.DomainLower,
+				cfg.OutputDir,
+				data.DomainLower,
+			)
+			fmt.Println("\nNext steps:")
+			fmt.Printf("  1. Review generated files in %s/%s\n", cfg.OutputDir, data.DomainLower)
+			fmt.Printf("  2. Customize domain entity in %s.go\n", data.DomainLower)
+			fmt.Println("  3. Add domain-specific repository methods")
+			fmt.Println("  4. Implement business logic in app/service.go")
+			fmt.Println("  5. Wire up HTTP routes in your application")
+			
+			if cfg.WithCQRS {
+				fmt.Println("  6. Configure Watermill CQRS in cqrs/wiring.go")
+			}
+			if cfg.WithRiver {
+				fmt.Println("  7. Setup River client and run migrations")
+			}
+			fmt.Println()
+
+			return nil
+		},
+		Commands: []*cli.Command{
+			{
+				Name:    "version",
+				Aliases: []string{"v"},
+				Usage:   "Print version information",
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					fmt.Println("ddd-lite version 1.0.0")
+					return nil
+				},
+			},
+		},
 	}
 
-	data := TemplateData{
-		DomainTitle: capitalize(cfg.DomainName),
-		DomainLower: strings.ToLower(cfg.DomainName),
+	if err := cmd.Run(context.Background(), os.Args); err != nil {
+		log.Fatal(err)
 	}
-
-	if err := generateDomain(cfg, data); err != nil {
-		fmt.Printf("ERROR: Failed to generate domain: %v\n", err)
-		os.Exit(1)
-	}
-
-	fmt.Printf("\nSUCCESS: Generated domain '%s' in %s/%s\n",
-		data.DomainLower,
-		cfg.OutputDir,
-		data.DomainLower,
-	)
-	fmt.Println("\nNext steps:")
-	fmt.Printf("  1. Review generated files in %s/%s\n", cfg.OutputDir, data.DomainLower)
-	fmt.Printf("  2. Customize domain entity in %s.go\n", data.DomainLower)
-	fmt.Println("  3. Add domain-specific repository methods")
-	fmt.Println("  4. Implement business logic in app/service.go")
-	fmt.Println("  5. Wire up HTTP routes in your application")
-	fmt.Println()
 }
 
 func generateDomain(cfg Config, data TemplateData) error {

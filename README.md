@@ -49,11 +49,17 @@ A lightweight Domain-Driven Design (DDD) code generator for Go projects. Generat
 git clone https://github.com/Ianmuhia/ddd-lite.git
 cd ddd-lite
 
+# Install dependencies
+go mod download
+
 # Build the generator
 go build -o ddd-lite main.go
 
+# Or install globally
+go install
+
 # Or run directly
-go run main.go -domain=booking
+go run main.go --domain=booking
 ```
 
 ## Usage
@@ -63,7 +69,14 @@ go run main.go -domain=booking
 Generate a basic domain module:
 
 ```bash
-./ddd-lite -domain=booking
+# Using long flags
+ddd-lite --domain=booking
+
+# Using short flags
+ddd-lite -d booking
+
+# Specify output directory
+ddd-lite -d booking -o ./services/booking/internal
 ```
 
 This creates:
@@ -83,37 +96,41 @@ internal/booking/
 
 ### Advanced Usage
 
-Generate with all optional components:
+Generate with specific optional components:
 
 ```bash
-./ddd-lite \
-  -domain=order \
-  -output=./internal \
-  -with-tests \
-  -with-messaging \
-  -with-workflows \
-  -with-decorators
+# With tests and CQRS
+ddd-lite -d order -t -c
+
+# With River and decorators
+ddd-lite --domain=notification --with-river --with-decorators
+
+# Generate everything
+ddd-lite -d payment --all
 ```
 
 ### Command-Line Flags
 
-| Flag | Type | Default | Description |
-|------|------|---------|-------------|
-| `-domain` | string | *required* | Domain name (e.g., `booking`, `user`, `order`) |
-| `-output` | string | `./internal` | Output directory for generated code |
-| `-with-tests` | bool | `false` | Generate test files |
-| `-with-messaging` | bool | `false` | Generate messaging/pub-sub adapter |
-| `-with-river` | bool | `false` | Generate River job queue adapter |
-| `-with-cqrs` | bool | `false` | Generate CQRS components (Watermill) |
-| `-with-workflows` | bool | `false` | Generate Temporal workflow adapter |
-| `-with-decorators` | bool | `false` | Generate service decorators (logging, metrics, etc.) |
+| Flag | Alias | Type | Default | Description |
+|------|-------|------|---------|-------------|
+| `--domain` | `-d` | string | *required* | Domain name (e.g., `booking`, `user`, `order`) |
+| `--output` | `-o` | string | `./internal` | Output directory for generated code |
+| `--with-tests` | `-t` | bool | `false` | Generate test files |
+| `--with-messaging` | `-m` | bool | `false` | Generate messaging/pub-sub adapter |
+| `--with-river` | `-r` | bool | `false` | Generate River job queue adapter |
+| `--with-cqrs` | `-c` | bool | `false` | Generate CQRS components (Watermill) |
+| `--with-workflows` | `-w` | bool | `false` | Generate Temporal workflow adapter |
+| `--with-decorators` | | bool | `false` | Generate service decorators (logging, metrics, etc.) |
+| `--all` | | bool | `false` | Generate all optional components |
+| `--help` | `-h` | | | Show help information |
+| `--version` | `-v` | | | Show version information |
 
 ## Examples
 
 ### E-commerce Order System
 
 ```bash
-./ddd-lite -domain=order -with-river -with-workflows
+ddd-lite -d order -r -w
 ```
 
 Generates an order domain with:
@@ -127,7 +144,7 @@ Generates an order domain with:
 ### Background Job Processing
 
 ```bash
-./ddd-lite -domain=notification -with-river
+ddd-lite -d notification -r
 ```
 
 Generates a notification domain with:
@@ -140,7 +157,7 @@ Generates a notification domain with:
 ### CQRS-based Event-Driven System
 
 ```bash
-./ddd-lite -domain=payment -with-cqrs
+ddd-lite -d payment -c
 ```
 
 Generates a payment domain with CQRS pattern:
@@ -154,7 +171,7 @@ Generates a payment domain with CQRS pattern:
 ### User Management Module
 
 ```bash
-./ddd-lite -domain=user -with-tests -with-decorators
+ddd-lite -d user -t --with-decorators
 ```
 
 Generates a user domain with:
@@ -167,7 +184,7 @@ Generates a user domain with:
 ### Booking System
 
 ```bash
-./ddd-lite -domain=booking -output=./services/booking-service/internal
+ddd-lite -d booking -o ./services/booking-service/internal
 ```
 
 Generates a booking domain in a custom directory with all core components.
