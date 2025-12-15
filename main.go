@@ -20,6 +20,7 @@ type Config struct {
 	WithTests      bool
 	WithMessaging  bool
 	WithRiver      bool
+	WithCQRS       bool
 	WithWorkflows  bool
 	WithDecorators bool
 }
@@ -37,6 +38,7 @@ func main() {
 	flag.BoolVar(&cfg.WithTests, "with-tests", false, "Generate test files")
 	flag.BoolVar(&cfg.WithMessaging, "with-messaging", false, "Generate messaging adapter (pub/sub)")
 	flag.BoolVar(&cfg.WithRiver, "with-river", false, "Generate River job queue adapter")
+	flag.BoolVar(&cfg.WithCQRS, "with-cqrs", false, "Generate CQRS components (commands, events, handlers)")
 	flag.BoolVar(&cfg.WithWorkflows, "with-workflows", false, "Generate Temporal workflows")
 	flag.BoolVar(&cfg.WithDecorators, "with-decorators", false, "Generate service decorators (permissions, audit, cache, metrics)")
 	flag.Parse()
@@ -86,6 +88,10 @@ func generateDomain(cfg Config, data TemplateData) error {
 		filepath.Join(basePath, "adapters"),
 	}
 
+	if cfg.WithCQRS {
+		dirs = append(dirs, filepath.Join(basePath, "cqrs"))
+	}
+
 	fmt.Println("\nCreating directories...")
 	for _, dir := range dirs {
 		if err := os.MkdirAll(dir, 0755); err != nil {
@@ -115,6 +121,13 @@ func generateDomain(cfg Config, data TemplateData) error {
 	}
 	if cfg.WithRiver {
 		files["templates/adapters/river.go.tmpl"] = filepath.Join(basePath, "adapters", data.DomainLower+"_river.go")
+	}
+	if cfg.WithCQRS {
+		files["templates/cqrs/commands.go.tmpl"] = filepath.Join(basePath, "cqrs", "commands.go")
+		files["templates/cqrs/command_handlers.go.tmpl"] = filepath.Join(basePath, "cqrs", "command_handlers.go")
+		files["templates/cqrs/events.go.tmpl"] = filepath.Join(basePath, "cqrs", "events.go")
+		files["templates/cqrs/event_handlers.go.tmpl"] = filepath.Join(basePath, "cqrs", "event_handlers.go")
+		files["templates/cqrs/wiring.go.tmpl"] = filepath.Join(basePath, "cqrs", "wiring.go")
 	}
 	if cfg.WithWorkflows {
 		files["templates/adapters/temporal.go.tmpl"] = filepath.Join(basePath, "adapters", data.DomainLower+"_temporal.go")

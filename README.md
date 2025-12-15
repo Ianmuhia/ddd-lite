@@ -7,6 +7,7 @@ A lightweight Domain-Driven Design (DDD) code generator for Go projects. Generat
 - **Clean Architecture**: Generates code following hexagonal/ports-and-adapters architecture
 - **DDD Patterns**: Implements core DDD building blocks (entities, repositories, domain events, value objects)
 - **Multiple Adapters**: HTTP handlers, PostgreSQL repositories, messaging, River job queues, and Temporal workflows
+- **CQRS Support**: Command and event handlers with Watermill integration
 - **Service Layer**: Application services with optional decorators for cross-cutting concerns
 - **Validation**: Built-in domain validation patterns
 - **Testing**: Optional test file generation
@@ -26,6 +27,13 @@ A lightweight Domain-Driven Design (DDD) code generator for Go projects. Generat
 - **Tests** (`service_test.go`): Unit tests (optional, `-with-tests`)
 - **Decorators** (`decorators.go`): Logging, metrics, caching, audit trails (optional, `-with-decorators`)
 - **Wiring Example** (`wiring_example.go`): Dependency injection example (optional, `-with-decorators`)
+
+### CQRS Layer (`internal/{domain}/cqrs/`) (optional, `-with-cqrs`)
+- **Commands** (`commands.go`): Command structs (Create, Update, Delete, etc.)
+- **Command Handlers** (`command_handlers.go`): Command processing logic
+- **Events** (`events.go`): Domain event structs
+- **Event Handlers** (`event_handlers.go`): Event processing and read models
+- **Wiring** (`wiring.go`): Watermill CQRS setup and configuration
 
 ### Adapter Layer (`internal/{domain}/adapters/`)
 - **HTTP Handler** (`{domain}_http.go`): REST API endpoints
@@ -96,6 +104,7 @@ Generate with all optional components:
 | `-with-tests` | bool | `false` | Generate test files |
 | `-with-messaging` | bool | `false` | Generate messaging/pub-sub adapter |
 | `-with-river` | bool | `false` | Generate River job queue adapter |
+| `-with-cqrs` | bool | `false` | Generate CQRS components (Watermill) |
 | `-with-workflows` | bool | `false` | Generate Temporal workflow adapter |
 | `-with-decorators` | bool | `false` | Generate service decorators (logging, metrics, etc.) |
 
@@ -127,6 +136,20 @@ Generates a notification domain with:
 - HTTP handlers
 - PostgreSQL repository
 - River workers for async notification delivery
+
+### CQRS-based Event-Driven System
+
+```bash
+./ddd-lite -domain=payment -with-cqrs
+```
+
+Generates a payment domain with CQRS pattern:
+- Payment entity and validation
+- Command handlers (CreatePayment, ProcessPayment, RefundPayment)
+- Event handlers (PaymentCreated, PaymentProcessed, PaymentRefunded)
+- Command and Event buses with Watermill
+- Read model builders for query optimization
+- Complete CQRS wiring and setup
 
 ### User Management Module
 
