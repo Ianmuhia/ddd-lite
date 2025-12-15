@@ -1,0 +1,246 @@
+package adapters
+
+import (
+	"net/http"
+	"strconv"
+
+	"ibnb/internal/{{.DomainLower}}/app"
+	{{.DomainLower}} "ibnb/internal/{{.DomainLower}}"
+	"ibnb/pkg/errors"
+
+	"github.com/labstack/echo/v4"
+)
+
+// {{.DomainTitle}}HTTPHandler handles HTTP requests for {{.DomainLower}}
+type {{.DomainTitle}}HTTPHandler struct {
+	service *app.Service
+}
+
+// New{{.DomainTitle}}HTTPHandler creates a new HTTP handler
+func New{{.DomainTitle}}HTTPHandler(service *app.Service) *{{.DomainTitle}}HTTPHandler {
+	return &{{.DomainTitle}}HTTPHandler{
+		service: service,
+	}
+}
+
+// RegisterRoutes registers {{.DomainLower}} routes
+func (h *{{.DomainTitle}}HTTPHandler) RegisterRoutes(g *echo.Group) {
+	{{.DomainLower}} := g.Group("/{{.DomainLower}}s")
+	{{.DomainLower}}.POST("", h.Create)
+	{{.DomainLower}}.GET("/:id", h.GetByID)
+	{{.DomainLower}}.PUT("/:id", h.Update)
+	{{.DomainLower}}.DELETE("/:id", h.Delete)
+	{{.DomainLower}}.GET("", h.List)
+}
+
+// Create{{.DomainTitle}}Request represents create request
+type Create{{.DomainTitle}}Request struct {
+	Name        string `json:"name" validate:"required,min=3,max=100"`
+	Description string `json:"description"`
+	Active      bool   `json:"active"`
+}
+
+// Update{{.DomainTitle}}Request represents update request
+type Update{{.DomainTitle}}Request struct {
+	Name        string `json:"name" validate:"required,min=3,max=100"`
+	Description string `json:"description"`
+}
+
+// {{.DomainTitle}}Response represents {{.DomainLower}} response
+type {{.DomainTitle}}Response struct {
+	ID          int    `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Active      bool   `json:"active"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+}
+
+// convert{{.DomainTitle}}ToResponse converts domain entity to response
+func convert{{.DomainTitle}}ToResponse(entity *{{.DomainLower}}.{{.DomainTitle}}) {{.DomainTitle}}Response {
+	return {{.DomainTitle}}Response{
+		ID:          entity.ID,
+		Name:        entity.Name,
+		Description: entity.Description,
+		Active:      entity.Active,
+		CreatedAt:   entity.CreatedAt.Format("2006-01-02T15:04:05Z"),
+		UpdatedAt:   entity.UpdatedAt.Format("2006-01-02T15:04:05Z"),
+	}
+}
+
+// Create creates a new {{.DomainLower}}
+// @Summary Create {{.DomainLower}}
+// @Tags {{.DomainTitle}}
+// @Accept json
+// @Produce json
+// @Param request body Create{{.DomainTitle}}Request true "{{.DomainTitle}} data"
+// @Success 201 {object} {{.DomainTitle}}Response
+// @Failure 400 {object} errors.Error
+// @Router /{{.DomainLower}}s [post]
+func (h *{{.DomainTitle}}HTTPHandler) Create(c echo.Context) error {
+	var req Create{{.DomainTitle}}Request
+	if err := c.Bind(&req); err != nil {
+		return errors.BadRequest("Invalid request", err)
+	}
+
+	if err := c.Validate(req); err != nil {
+		return errors.BadRequest("Validation failed", err)
+	}
+
+	// Get user ID from context (added by auth middleware)
+	userID := c.Get("user_id").(int)
+
+	cmd := app.Create{{.DomainTitle}}Command{
+		Name:        req.Name,
+		Description: req.Description,
+		Active:      req.Active,
+		CreatedBy:   userID,
+	}
+
+	entity, err := h.service.Create{{.DomainTitle}}(c.Request().Context(), cmd)
+	if err != nil {
+		return errors.Internal("Failed to create {{.DomainLower}}", err)
+	}
+
+	return c.JSON(http.StatusCreated, convert{{.DomainTitle}}ToResponse(entity))
+}
+
+// GetByID retrieves a {{.DomainLower}} by ID
+// @Summary Get {{.DomainLower}}
+// @Tags {{.DomainTitle}}
+// @Produce json
+// @Param id path int true "{{.DomainTitle}} ID"
+// @Success 200 {object} {{.DomainTitle}}Response
+// @Failure 404 {object} errors.Error
+// @Router /{{.DomainLower}}s/{id} [get]
+func (h *{{.DomainTitle}}HTTPHandler) GetByID(c echo.Context) error {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		return errors.BadRequest("Invalid ID", err)
+	}
+
+	entity, err := h.service.Get{{.DomainTitle}}(c.Request().Context(), id)
+	if err != nil {
+		if err == domain.Err{{.DomainTitle}}NotFound {
+			return errors.NotFound("{{.DomainTitle}} not found", err)
+		}
+		return errors.Internal("Failed to get {{.DomainLower}}", err)
+	}
+
+	return c.JSON(http.StatusOK, convert{{.DomainTitle}}ToResponse(entity))
+}
+
+// Update updates a {{.DomainLower}}
+// @Summary Update {{.DomainLower}}
+// @Tags {{.DomainTitle}}
+// @Accept json
+// @Produce json
+// @Param id path int true "{{.DomainTitle}} ID"
+// @Param request body Update{{.DomainTitle}}Request true "{{.DomainTitle}} data"
+// @Success 200 {object} {{.DomainTitle}}Response
+// @Failure 400 {object} errors.Error
+// @Router /{{.DomainLower}}s/{id} [put]
+func (h *{{.DomainTitle}}HTTPHandler) Update(c echo.Context) error {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		return errors.BadRequest("Invalid ID", err)
+	}
+
+	var req Update{{.DomainTitle}}Request
+	if err := c.Bind(&req); err != nil {
+		return errors.BadRequest("Invalid request", err)
+	}
+
+	if err := c.Validate(req); err != nil {
+		return errors.BadRequest("Validation failed", err)
+	}
+
+	userID := c.Get("user_id").(int)
+
+	cmd := app.Update{{.DomainTitle}}Command{
+		Name:        req.Name,
+		Description: req.Description,
+		UpdatedBy:   userID,
+	}
+
+	entity, err := h.service.Update{{.DomainTitle}}(c.Request().Context(), id, cmd)
+	if err != nil {
+		if err == {{.DomainLower}}.Err{{.DomainTitle}}NotFound {
+			return errors.NotFound("{{.DomainTitle}} not found", err)
+		}
+		return errors.Internal("Failed to update {{.DomainLower}}", err)
+	}
+
+	return c.JSON(http.StatusOK, convert{{.DomainTitle}}ToResponse(entity))
+}
+
+// Delete deletes a {{.DomainLower}}
+// @Summary Delete {{.DomainLower}}
+// @Tags {{.DomainTitle}}
+// @Param id path int true "{{.DomainTitle}} ID"
+// @Success 204
+// @Failure 404 {object} errors.Error
+// @Router /{{.DomainLower}}s/{id} [delete]
+func (h *{{.DomainTitle}}HTTPHandler) Delete(c echo.Context) error {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		return errors.BadRequest("Invalid ID", err)
+	}
+
+	if err := h.service.Delete{{.DomainTitle}}(c.Request().Context(), id); err != nil {
+		if err == {{.DomainLower}}.Err{{.DomainTitle}}NotFound {
+			return errors.NotFound("{{.DomainTitle}} not found", err)
+		}
+		return errors.Internal("Failed to delete {{.DomainLower}}", err)
+	}
+
+	return c.NoContent(http.StatusNoContent)
+}
+
+// List lists {{.DomainLower}}s with pagination
+// @Summary List {{.DomainLower}}s
+// @Tags {{.DomainTitle}}
+// @Produce json
+// @Param page query int false "Page number" default(1)
+// @Param page_size query int false "Page size" default(20)
+// @Success 200 {object} List{{.DomainTitle}}Response
+// @Router /{{.DomainLower}}s [get]
+func (h *{{.DomainTitle}}HTTPHandler) List(c echo.Context) error {
+	page, _ := strconv.Atoi(c.QueryParam("page"))
+	if page < 1 {
+		page = 1
+	}
+
+	pageSize, _ := strconv.Atoi(c.QueryParam("page_size"))
+	if pageSize < 1 || pageSize > 100 {
+		pageSize = 20
+	}
+
+	filters := domain.ListFilters{
+		Page:     page,
+		PageSize: pageSize,
+	}
+
+	entities, total, err := h.service.List{{.DomainTitle}}s(c.Request().Context(), filters)
+	if err != nil {
+		return errors.Internal("Failed to list {{.DomainLower}}s", err)
+	}
+
+	items := make([]{{.DomainTitle}}Response, len(entities))
+	for i, entity := range entities {
+		items[i] = convert{{.DomainTitle}}ToResponse(entity)
+	}
+
+	return c.JSON(http.StatusOK, List{{.DomainTitle}}Response{
+		Items: items,
+		Total: total,
+		Page:  page,
+	})
+}
+
+// List{{.DomainTitle}}Response represents list response
+type List{{.DomainTitle}}Response struct {
+	Items []{{.DomainTitle}}Response `json:"items"`
+	Total int                        `json:"total"`
+	Page  int                        `json:"page"`
+}
