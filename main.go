@@ -19,6 +19,7 @@ type Config struct {
 	OutputDir      string
 	WithTests      bool
 	WithMessaging  bool
+	WithRiver      bool
 	WithWorkflows  bool
 	WithDecorators bool
 }
@@ -35,6 +36,7 @@ func main() {
 	flag.StringVar(&cfg.OutputDir, "output", "./internal", "Output directory")
 	flag.BoolVar(&cfg.WithTests, "with-tests", false, "Generate test files")
 	flag.BoolVar(&cfg.WithMessaging, "with-messaging", false, "Generate messaging adapter (pub/sub)")
+	flag.BoolVar(&cfg.WithRiver, "with-river", false, "Generate River job queue adapter")
 	flag.BoolVar(&cfg.WithWorkflows, "with-workflows", false, "Generate Temporal workflows")
 	flag.BoolVar(&cfg.WithDecorators, "with-decorators", false, "Generate service decorators (permissions, audit, cache, metrics)")
 	flag.Parse()
@@ -110,6 +112,9 @@ func generateDomain(cfg Config, data TemplateData) error {
 	}
 	if cfg.WithMessaging {
 		files["templates/adapters/messaging.go.tmpl"] = filepath.Join(basePath, "adapters", data.DomainLower+"_messaging.go")
+	}
+	if cfg.WithRiver {
+		files["templates/adapters/river.go.tmpl"] = filepath.Join(basePath, "adapters", data.DomainLower+"_river.go")
 	}
 	if cfg.WithWorkflows {
 		files["templates/adapters/temporal.go.tmpl"] = filepath.Join(basePath, "adapters", data.DomainLower+"_temporal.go")

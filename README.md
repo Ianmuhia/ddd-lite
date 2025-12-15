@@ -6,7 +6,7 @@ A lightweight Domain-Driven Design (DDD) code generator for Go projects. Generat
 
 - **Clean Architecture**: Generates code following hexagonal/ports-and-adapters architecture
 - **DDD Patterns**: Implements core DDD building blocks (entities, repositories, domain events, value objects)
-- **Multiple Adapters**: HTTP handlers, PostgreSQL repositories, messaging, and Temporal workflows
+- **Multiple Adapters**: HTTP handlers, PostgreSQL repositories, messaging, River job queues, and Temporal workflows
 - **Service Layer**: Application services with optional decorators for cross-cutting concerns
 - **Validation**: Built-in domain validation patterns
 - **Testing**: Optional test file generation
@@ -31,6 +31,7 @@ A lightweight Domain-Driven Design (DDD) code generator for Go projects. Generat
 - **HTTP Handler** (`{domain}_http.go`): REST API endpoints
 - **PostgreSQL Repository** (`{domain}_postgres.go`): Database implementation
 - **Messaging** (`{domain}_messaging.go`): Pub/sub event handlers (optional, `-with-messaging`)
+- **River Jobs** (`{domain}_river.go`): Job queue with River (optional, `-with-river`)
 - **Temporal Workflows** (`{domain}_temporal.go`): Workflow orchestration (optional, `-with-workflows`)
 
 ## Installation
@@ -94,6 +95,7 @@ Generate with all optional components:
 | `-output` | string | `./internal` | Output directory for generated code |
 | `-with-tests` | bool | `false` | Generate test files |
 | `-with-messaging` | bool | `false` | Generate messaging/pub-sub adapter |
+| `-with-river` | bool | `false` | Generate River job queue adapter |
 | `-with-workflows` | bool | `false` | Generate Temporal workflow adapter |
 | `-with-decorators` | bool | `false` | Generate service decorators (logging, metrics, etc.) |
 
@@ -102,7 +104,7 @@ Generate with all optional components:
 ### E-commerce Order System
 
 ```bash
-./ddd-lite -domain=order -with-messaging -with-workflows
+./ddd-lite -domain=order -with-river -with-workflows
 ```
 
 Generates an order domain with:
@@ -110,8 +112,21 @@ Generates an order domain with:
 - Order service for business logic
 - HTTP endpoints for order management
 - PostgreSQL repository for persistence
-- Event publishing for order state changes
-- Temporal workflows for order processing
+- River job queue for background processing
+- Temporal workflows for order orchestration
+
+### Background Job Processing
+
+```bash
+./ddd-lite -domain=notification -with-river
+```
+
+Generates a notification domain with:
+- Notification entity and validation
+- Notification service
+- HTTP handlers
+- PostgreSQL repository
+- River workers for async notification delivery
 
 ### User Management Module
 
